@@ -1,0 +1,13 @@
+# Rush Hour pálya (6 sor, 12 oszlop)
+# 1. sor: sorok és oszlopok száma
+# 2-3. sor: az A (játékos) és a B (gép) céljármű kijárata: UP, DOWN, LEFT vagy RIGHT
+# Utána a rács: '.' üres mező, A-Z a jármű azonosítója
+6 12
+A RIGHT
+B LEFT
+.....D....F.
+...C.D....F.
+AA.C...E....
+...C...E..BB
+.H...G.E....
+.H...G..JJ..
