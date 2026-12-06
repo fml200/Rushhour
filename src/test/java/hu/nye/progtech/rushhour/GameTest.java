@@ -17,11 +17,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Random;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import hu.nye.progtech.rushhour.persistence.JdbcPlayerRepository;
+import hu.nye.progtech.rushhour.persistence.PlayerRepository;
 import hu.nye.progtech.rushhour.service.InitialLevel;
 
 /**
@@ -38,16 +41,28 @@ class GameTest {
         return text.split(Pattern.quote(part), -1).length - 1;
     }
 
+    private static PlayerRepository newDatabase() {
+        return new JdbcPlayerRepository("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1");
+    }
+
     private String run(String input) {
-        return run(new BufferedReader(new StringReader(input)));
+        return run(new BufferedReader(new StringReader(input)), newDatabase());
+    }
+
+    private String run(String input, PlayerRepository players) {
+        return run(new BufferedReader(new StringReader(input)), players);
     }
 
     private String run(BufferedReader in) {
+        return run(in, newDatabase());
+    }
+
+    private String run(BufferedReader in, PlayerRepository players) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8);
         Random random = new StubRandom();
 
-        new Game(in, out, new InitialLevel(TestBoards.simple(), "Teszt pálya."), random).start();
+        new Game(in, out, new InitialLevel(TestBoards.simple(), "Teszt pálya."), random, players).start();
 
         return bytes.toString(StandardCharsets.UTF_8);
     }
@@ -145,6 +160,45 @@ class GameTest {
 
         assertTrue(output.contains("Gratulálok, Anna! Az A jármű elérte a kijáratot, nyertél!"), output);
         assertTrue(output.contains("[Anna | vége] > "), output);
+    }
+
+    @Test
+    void winsAreCountedPerPlayerAndShownInTheRanking() {
+        PlayerRepository players = newDatabase();
+
+        String output = run("Anna\nmove A right 3\nnew\nmove A right 3\nscores\nexit\n", players);
+
+        assertTrue(output.contains("Eddigi győzelmeid száma: 1"), output);
+        assertTrue(output.contains("Eddigi győzelmeid száma: 2"), output);
+        assertTrue(output.contains("Ranglista:"), output);
+        assertTrue(output.contains("Anna"), output);
+        assertEquals(2, players.getWins("Anna"));
+    }
+
+    @Test
+    void winsSurviveAcrossGamesOfTheSameDatabase() {
+        PlayerRepository players = newDatabase();
+        run("Anna\nmove A right 3\nexit\n", players);
+
+        String output = run("Anna\nmove A right 3\nexit\n", players);
+
+        assertTrue(output.contains("Eddigi győzelmeid száma: 2"), output);
+    }
+
+    @Test
+    void rankingIsEmptyBeforeTheFirstWin() {
+        String output = run("Anna\nscores\nexit\n");
+
+        assertTrue(output.contains("Még nincs mentett győzelem."), output);
+    }
+
+    @Test
+    void anUnfinishedGameIsNotRecorded() {
+        PlayerRepository players = newDatabase();
+
+        run("Anna\nmove A right 1\nexit\n", players);
+
+        assertEquals(0, players.getWins("Anna"));
     }
 
     @Test

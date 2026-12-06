@@ -61,11 +61,23 @@ A JaCoCo riport: `target/site/jacoco/index.html`.
 | `load <fájl>`              | pálya vagy mentett állás betöltése (új játszma indul belőle)                  |
 | `new`                      | új játék a kezdőpályáról                                                      |
 | `print`                    | a tábla kiírása                                                               |
+| `scores`                   | a legtöbbet nyerő játékosok ranglistája (az adatbázisból)                     |
 | `help`                     | a most használható parancsok listája                                          |
 | `exit` / `quit`            | kilépés                                                                       |
 
 A parancsok kis- és nagybetűre érzéketlenek. A játék végén (`FINISHED` fázis) a `move` és a `save` nem
 használható, a `new`, `load`, `print`, `help`, `exit` igen.
+
+## Játékosok adatbázisa
+
+A játékosok neve és a megnyert játszmáik száma egy beágyazott **H2** adatbázisban van, JDBC-n keresztül
+(`PreparedStatement`-ekkel). Ha a játékos nyer, a győzelmeinek száma eggyel nő (az új játékos 1 győzelemmel
+kerül be); a gép győzelmét és a félbehagyott játszmát nem rögzítjük. Az adat újraindítás után is megmarad.
+
+* Az adatbázis a munkakönyvtárban lévő `rushhour-players.mv.db` fájl (a `.gitignore` kihagyja).
+  Ha nem nyitható meg, a program figyelmeztet, és memóriabeli adatbázissal fut tovább (ekkor az adat nem marad meg).
+* Ha a mentés játék közben hibázik, a játék folytatódik, csak a hibaüzenet jelenik meg.
+* A `scores` parancs a 10 legtöbbet nyerő játékost listázza.
 
 ## Pályafájl formátuma
 
@@ -88,16 +100,18 @@ már megoldott pálya), indításkor pedig az alapértelmezett pálya indul.
 ## Felépítés
 
 ```
-pom.xml                              Java 21; jar, assembly, jacoco, checkstyle plugin; JUnit 5, Mockito, Logback
+pom.xml                              Java 21; jar, assembly, jacoco, checkstyle plugin; JUnit 5, Mockito, Logback, H2
 config/checkstyle.xml                Checkstyle szabályok
 level.txt                            az induláskor betöltött pálya
 src/main/java/hu/nye/progtech/rushhour
   Main                               belépési pont (csak összerakja a részeket)
   Game                               a játék: start() beolvassa a nevet és a parancsokat
   model/                             Board, Vehicle, Position, Move, Direction, Orientation, Side, BoardBuilder
-  exception/                         GameException <- InvalidMoveException, InvalidBoardException, BoardFileException
+  exception/                         GameException <- InvalidMoveException, InvalidBoardException, BoardFileException,
+                                     PlayerDatabaseException
   service/                           GameSession, MachinePlayer, DefaultBoards, LevelProvider, InitialLevel
-  persistence/                       BoardTextReader, BoardTextWriter, BoardFileRepository
+  persistence/                       BoardTextReader, BoardTextWriter, BoardFileRepository,
+                                     PlayerRepository (interfész), JdbcPlayerRepository (H2/JDBC), PlayerStats
   ui/                                BoardRenderer
   ui/command/                        Command, CommandRegistry, GameContext, GamePhase és a konkrét parancsok
 src/test/java/...                    a fentiek tesztjei (JUnit 5 + Mockito, Given-When-Then szerkezetben)

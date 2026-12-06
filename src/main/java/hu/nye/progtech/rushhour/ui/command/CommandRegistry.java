@@ -17,6 +17,7 @@ public final class CommandRegistry {
         commands.add(new LoadCommand());
         commands.add(new NewGameCommand());
         commands.add(new PrintCommand());
+        commands.add(new ScoresCommand());
         commands.add(new HelpCommand(this));
         commands.add(new ExitCommand());
     }

@@ -4,11 +4,12 @@ import java.io.PrintStream;
 
 import hu.nye.progtech.rushhour.model.Board;
 import hu.nye.progtech.rushhour.persistence.BoardFileRepository;
+import hu.nye.progtech.rushhour.persistence.PlayerRepository;
 import hu.nye.progtech.rushhour.service.GameSession;
 import hu.nye.progtech.rushhour.service.MachinePlayer;
 import hu.nye.progtech.rushhour.ui.BoardRenderer;
 
-/** A parancsok környezete: a játszma, a kimenet, a fájlkezelő és a kilépési jelző. */
+/** A parancsok környezete: a játszma, a kimenet, a fájlkezelő, a játékosok adatbázisa és a kilépési jelző. */
 public class GameContext {
 
     private static final String DEFAULT_PLAYER_NAME = "Játékos";
@@ -16,6 +17,7 @@ public class GameContext {
     private final PrintStream out;
     private final BoardRenderer renderer;
     private final BoardFileRepository repository;
+    private final PlayerRepository playerRepository;
     private final Board initialBoard;
     private final MachinePlayer machinePlayer;
     private GameSession session;
@@ -23,10 +25,11 @@ public class GameContext {
     private boolean exitRequested;
 
     public GameContext(PrintStream out, BoardRenderer renderer, BoardFileRepository repository,
-                       Board initialBoard, MachinePlayer machinePlayer) {
+                       PlayerRepository playerRepository, Board initialBoard, MachinePlayer machinePlayer) {
         this.out = out;
         this.renderer = renderer;
         this.repository = repository;
+        this.playerRepository = playerRepository;
         this.initialBoard = initialBoard;
         this.machinePlayer = machinePlayer;
         this.session = new GameSession(initialBoard, machinePlayer);
@@ -38,6 +41,10 @@ public class GameContext {
 
     public BoardFileRepository getRepository() {
         return repository;
+    }
+
+    public PlayerRepository getPlayerRepository() {
+        return playerRepository;
     }
 
     public GameSession getSession() {

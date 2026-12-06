@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import hu.nye.progtech.rushhour.exception.GameException;
 import hu.nye.progtech.rushhour.persistence.BoardFileRepository;
+import hu.nye.progtech.rushhour.persistence.PlayerRepository;
 import hu.nye.progtech.rushhour.service.InitialLevel;
 import hu.nye.progtech.rushhour.service.MachinePlayer;
 import hu.nye.progtech.rushhour.ui.BoardRenderer;
@@ -36,12 +37,13 @@ public class Game {
     private final GameContext context;
     private final CommandRegistry registry = new CommandRegistry();
 
-    public Game(BufferedReader in, PrintStream out, InitialLevel level, Random random) {
+    public Game(BufferedReader in, PrintStream out, InitialLevel level, Random random,
+                PlayerRepository playerRepository) {
         this.in = in;
         this.out = out;
         this.level = level;
         this.context = new GameContext(out, new BoardRenderer(), new BoardFileRepository(),
-                level.board(), new MachinePlayer(random));
+                playerRepository, level.board(), new MachinePlayer(random));
     }
 
     /** Elindítja a játékot, és visszatér, ha a játékos kilép. */
