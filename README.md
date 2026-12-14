@@ -1,7 +1,6 @@
 # Rush Hour – parancssoros játék
 
 Asztali, parancssoros kétszemélyes **Rush Hour** (csúszóblokk) játék Java 21-ben, Maven projektként.
-A *Programozási technológiák* kurzus beadandója.
 
 ## A játék
 
@@ -53,15 +52,6 @@ Pályafájl nélkül a munkakönyvtárban lévő `level.txt` töltődik be; ha a
 alapértelmezett pálya indul. A napló a `logs/rushhour.log` fájlba kerül.
 A JaCoCo riport: `target/site/jacoco/index.html`.
 
-Java verzió: a projekt Java 21-re készült (`maven.compiler.release` = 21), a build újabb JDK-val (pl. 25, 27) is
-futtatható. Ilyenkor a Mockito miatt kell a Surefire `-Dnet.bytebuddy.experimental=true` kapcsolója, ez már a
-`pom.xml`-ben szerepel.
-
-Ékezetek a konzolban: a program a konzol saját karakterkódolását használja (Windowson a konzol kódlapját,
-pl. cp852), ezért PowerShellben és CMD-ben is jól jelennek meg az ékezetes betűk. Ha mégis hibás karaktert
-látsz (pl. `ő`/`ű` helyett `?`, mert a cp437 kódlap nem tartalmazza őket), a futtatás előtt add ki:
-`chcp 65001`, vagy használd a Windows Terminalt.
-
 ## Parancsok
 
 | Parancs                    | Hatás                                                                         |
@@ -71,11 +61,23 @@ látsz (pl. `ő`/`ű` helyett `?`, mert a cp437 kódlap nem tartalmazza őket), 
 | `load <fájl>`              | pálya vagy mentett állás betöltése (új játszma indul belőle)                  |
 | `new`                      | új játék a kezdőpályáról                                                      |
 | `print`                    | a tábla kiírása                                                               |
+| `scores`                   | a legtöbbet nyerő játékosok ranglistája (az adatbázisból)                     |
 | `help`                     | a most használható parancsok listája                                          |
 | `exit` / `quit`            | kilépés                                                                       |
 
 A parancsok kis- és nagybetűre érzéketlenek. A játék végén (`FINISHED` fázis) a `move` és a `save` nem
 használható, a `new`, `load`, `print`, `help`, `exit` igen.
+
+## Játékosok adatbázisa
+
+A játékosok neve és a megnyert játszmáik száma egy beágyazott **H2** adatbázisban van, JDBC-n keresztül
+(`PreparedStatement`-ekkel). Ha a játékos nyer, a győzelmeinek száma eggyel nő (az új játékos 1 győzelemmel
+kerül be); a gép győzelmét és a félbehagyott játszmát nem rögzítjük. Az adat újraindítás után is megmarad.
+
+* Az adatbázis a munkakönyvtárban lévő `rushhour-players.mv.db` fájl (a `.gitignore` kihagyja).
+  Ha nem nyitható meg, a program figyelmeztet, és memóriabeli adatbázissal fut tovább (ekkor az adat nem marad meg).
+* Ha a mentés játék közben hibázik, a játék folytatódik, csak a hibaüzenet jelenik meg.
+* A `scores` parancs a 10 legtöbbet nyerő játékost listázza.
 
 ## Pályafájl formátuma
 
@@ -98,36 +100,19 @@ már megoldott pálya), indításkor pedig az alapértelmezett pálya indul.
 ## Felépítés
 
 ```
-pom.xml                              Java 21; jar, assembly, jacoco, checkstyle plugin; JUnit 5, Mockito, Logback
+pom.xml                              Java 21; jar, assembly, jacoco, checkstyle plugin; JUnit 5, Mockito, Logback, H2
 config/checkstyle.xml                Checkstyle szabályok
 level.txt                            az induláskor betöltött pálya
 src/main/java/hu/nye/progtech/rushhour
   Main                               belépési pont (csak összerakja a részeket)
   Game                               a játék: start() beolvassa a nevet és a parancsokat
   model/                             Board, Vehicle, Position, Move, Direction, Orientation, Side, BoardBuilder
-  exception/                         GameException <- InvalidMoveException, InvalidBoardException, BoardFileException
+  exception/                         GameException <- InvalidMoveException, InvalidBoardException, BoardFileException,
+                                     PlayerDatabaseException
   service/                           GameSession, MachinePlayer, DefaultBoards, LevelProvider, InitialLevel
-  persistence/                       BoardTextReader, BoardTextWriter, BoardFileRepository
+  persistence/                       BoardTextReader, BoardTextWriter, BoardFileRepository,
+                                     PlayerRepository (interfész), JdbcPlayerRepository (H2/JDBC), PlayerStats
   ui/                                BoardRenderer
   ui/command/                        Command, CommandRegistry, GameContext, GamePhase és a konkrét parancsok
 src/test/java/...                    a fentiek tesztjei (JUnit 5 + Mockito, Given-When-Then szerkezetben)
 ```
-
-### Megoldott kurzus-követelmények
-
-* **Maven, pluginek:** `maven-jar-plugin` (belépési pont), `maven-assembly-plugin` (futtatható jar függőségekkel),
-  `jacoco-maven-plugin` (lefedettség mérés + 80%-os ellenőrzés), `maven-checkstyle-plugin`.
-* **Függőségek:** JUnit 5, Mockito, Logback (SLF4J).
-* **Model / VO osztályok:** `Position`, `Move`, `Vehicle` rekordok; `Board` változtathatatlan (`apply` új táblát ad);
-  `equals`/`hashCode`/`toString` mindenhol; `BoardBuilder` (Builder minta).
-* **Command minta:** a `Command` ősosztály megadja a parancs reguláris kifejezését, a használható fázisokat
-  és az `execute` metódust; a `CommandRegistry` megkeresi a bemenethez illő parancsot.
-* **Parancssori interakciók tesztekkel:** a `Game` bemenete és kimenete kívülről jön, ezért a teljes
-  játékmenet tesztelhető szövegesen (`GameTest`).
-* **Fájlkezelés:** pálya betöltése és állás mentése szövegfájlból/-ba.
-* **Naplózás:** SLF4J + Logback, fájlba.
-
-## A második védésre (nem része ennek a verziónak)
-
-* JDBC: a játékosok neve és győzelmeinek száma adatbázisban, `highscore` parancs a táblázat kiírásához.
-* Opcionális: folyamatban lévő játék mentése/visszatöltése XML vagy JSON fájlból.

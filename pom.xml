@@ -18,6 +18,7 @@
         <junit.version>5.10.2</junit.version>
         <mockito.version>5.11.0</mockito.version>
         <logback.version>1.5.6</logback.version>
+        <h2.version>2.3.232</h2.version>
         <checkstyle.version>10.17.0</checkstyle.version>
 
         <!-- A JaCoCo ügynök (prepare-agent) ezt írja felül; üresen hagyva a Surefire akkor is elindul, ha nincs ügynök -->
@@ -30,6 +31,13 @@
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>${logback.version}</version>
+        </dependency>
+
+        <!-- H2: beágyazott SQL-adatbázis a játékosok és győzelmeik tárolására (JDBC) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
         </dependency>
 
         <!-- JUnit 5 -->
@@ -64,10 +72,8 @@
                 <version>3.2.5</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
-                    <!-- A JaCoCo ügynök (argLine) mellett a Mockito ügynöke is betöltődjön.
-                         A net.bytebuddy.experimental kapcsoló kell, ha a JDK újabb, mint amit a Mockito
-                         ByteBuddy-ja ismer (pl. JDK 25+), különben "Could not modify all classes" hiba lesz -->
-                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dnet.bytebuddy.experimental=true</argLine>
+                    <!-- A JaCoCo ügynök (argLine) mellett a Mockito ügynöke is betöltődjön -->
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
                 </configuration>
             </plugin>
 
