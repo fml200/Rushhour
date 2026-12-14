@@ -73,7 +73,7 @@
                 <configuration>
                     <useModulePath>false</useModulePath>
                     <!-- A JaCoCo ügynök (argLine) mellett a Mockito ügynöke is betöltődjön -->
-                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dnet.bytebuddy.experimental=true</argLine>
                 </configuration>
             </plugin>
 
