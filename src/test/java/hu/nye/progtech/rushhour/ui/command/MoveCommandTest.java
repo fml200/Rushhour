@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -15,7 +13,6 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import hu.nye.progtech.rushhour.exception.InvalidMoveException;
-import hu.nye.progtech.rushhour.exception.PlayerDatabaseException;
 import hu.nye.progtech.rushhour.model.Board;
 import hu.nye.progtech.rushhour.model.Direction;
 import hu.nye.progtech.rushhour.model.Move;
@@ -141,46 +138,5 @@ class MoveCommandTest {
                 () -> fixture.run(command, "move A right 99999999999"));
 
         assertTrue(e.getMessage().contains("Túl nagy lépésszám"));
-    }
-
-    @Test
-    void humanWinIsRecordedForThePlayerAndTheTotalIsShown() {
-        fixture.context.setPlayerName("Anna");
-        when(fixture.players.getWins("Anna")).thenReturn(3);
-
-        fixture.run(command, "move A right 3");
-
-        verify(fixture.players).recordWin("Anna");
-        assertTrue(fixture.output().contains("Eddigi győzelmeid száma: 3"), fixture.output());
-    }
-
-    @Test
-    void machineWinIsNotRecorded() {
-        machineReplies(new Move('B', Direction.LEFT, 4));
-
-        fixture.run(command, "move A right 1");
-
-        verifyNoInteractions(fixture.players);
-    }
-
-    @Test
-    void movesWithoutAWinAreNotRecorded() {
-        machineReplies(new Move('B', Direction.LEFT, 1));
-
-        fixture.run(command, "move A right 1");
-
-        verifyNoInteractions(fixture.players);
-    }
-
-    @Test
-    void unavailableDatabaseDoesNotSpoilTheWin() {
-        doThrow(new PlayerDatabaseException("nincs kapcsolat")).when(fixture.players).recordWin("Játékos");
-
-        fixture.run(command, "move A right 3");
-
-        String output = fixture.output();
-        assertTrue(output.contains("nyertél!"), output);
-        assertTrue(output.contains("A győzelmet nem sikerült elmenteni: nincs kapcsolat"), output);
-        assertTrue(fixture.context.getSession().isFinished());
     }
 }

@@ -4,10 +4,6 @@ target/
 # Naplók
 logs/
 
-# Játékosok H2-adatbázisa
-*.mv.db
-*.trace.db
-
 # IDE
 .idea/
 *.iml

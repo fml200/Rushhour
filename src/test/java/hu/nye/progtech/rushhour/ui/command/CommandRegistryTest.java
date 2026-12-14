@@ -20,7 +20,7 @@ class CommandRegistryTest {
     void knowsEveryCommand() {
         List<String> names = registry.getAllCommands().stream().map(Command::getName).toList();
 
-        assertEquals(List.of("move", "save", "load", "new", "print", "scores", "help", "exit"), names);
+        assertEquals(List.of("move", "save", "load", "new", "print", "help", "exit"), names);
     }
 
     @Test
@@ -43,7 +43,6 @@ class CommandRegistryTest {
         assertInstanceOf(LoadCommand.class, registry.find("load palya.txt").orElseThrow().command());
         assertInstanceOf(NewGameCommand.class, registry.find("new").orElseThrow().command());
         assertInstanceOf(PrintCommand.class, registry.find("print").orElseThrow().command());
-        assertInstanceOf(ScoresCommand.class, registry.find("scores").orElseThrow().command());
         assertInstanceOf(HelpCommand.class, registry.find("HELP").orElseThrow().command());
         assertInstanceOf(ExitCommand.class, registry.find("exit").orElseThrow().command());
         assertInstanceOf(ExitCommand.class, registry.find("quit").orElseThrow().command());
@@ -52,7 +51,7 @@ class CommandRegistryTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "foo", "move", "move A", "move A right", "move A right x", "move A diagonal 1",
         "move AB right 1", "move 1 right 1", "move A right -1", "save", "save a b", "load", "new game",
-        "print now", "scores all", "help me", "exit now"})
+        "print now", "help me", "exit now"})
     void rejectsUnknownOrMalformedInput(String input) {
         assertTrue(registry.find(input).isEmpty());
     }
@@ -72,8 +71,8 @@ class CommandRegistryTest {
         List<String> finished = registry.getCommandsForPhase(GamePhase.FINISHED).stream().map(Command::getName)
                 .toList();
 
-        assertEquals(List.of("move", "save", "load", "new", "print", "scores", "help", "exit"), playing);
-        assertEquals(List.of("load", "new", "print", "scores", "help", "exit"), finished);
+        assertEquals(List.of("move", "save", "load", "new", "print", "help", "exit"), playing);
+        assertEquals(List.of("load", "new", "print", "help", "exit"), finished);
     }
 
     @Test
